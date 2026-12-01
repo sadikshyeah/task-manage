@@ -70,3 +70,36 @@ jobs:
 
       - name: Build
         run: npm run build:frontend
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm audit only needs package-lock.json, but npm outdated (last step)
+      # needs the packages installed to compare versions
+      - name: Install dependencies
+        run: npm ci
+
+      # Production dependencies are what actually runs in the deployed app,
+      # so fail on any vulnerability of moderate severity or higher.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+
+      # Dev dependencies (eslint, vitest, ...) are only used for development
+      # and CI, so only fail on high or critical vulnerabilities.
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
+
+      # List outdated packages for information only (never fails the job)
+      - name: Check for outdated packages
+        run: npm outdated || true
