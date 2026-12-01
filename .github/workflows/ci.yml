@@ -106,11 +106,26 @@ jobs:
       - name: Check for outdated packages
         run: npm outdated || true
 
+  docker:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # build context is the repo root because of npm workspaces
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t task-manage-backend:${{ github.sha }} .
+
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t task-manage-frontend:${{ github.sha }} .
+
   deploy:
     name: Deploy to Render
     # only for release tags, and only if all checks passed
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [backend, frontend, audit]
+    needs: [backend, frontend, audit, docker]
     runs-on: ubuntu-latest
 
     steps:
